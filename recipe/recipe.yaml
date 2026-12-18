@@ -1,10 +1,9 @@
 schema_version: 1
 
 context:
-  version: "8.9.1"
-  build: 4
+  version: "9.0.0"
+  build_number: 0
   mpi: ${{ mpi or "nompi" }}
-  build_number: ${{ build + 100 if mpi == "mpich" else build }}
   mpi_prefix: ${{ "mpi_" + mpi if mpi != "nompi" else "nompi" }}
 
 package:
@@ -13,7 +12,7 @@ package:
 
 source:
   url: https://github.com/esmf-org/esmf/archive/refs/tags/v${{ version }}.tar.gz
-  sha256: e3fafd0c057bf1c3b4c41c997b392016d621b1f1a7c601355c325a7f58425d78
+  sha256: 643c70e6437429ad5eb9ebe8aedb84949c84c64bf70e4b5d754ae4cfbd7e6d0c
   patches:
     # remove these very long running tests only for aarch64 nompi (which is hanging)
     - if: aarch64 and mpi == "nompi"
@@ -35,14 +34,19 @@ source:
         - 0011-remove-long-running-tests-osx-mpich.patch
 
 build:
-  number: ${{ build_number }}
+  # prioritize mpich via build number
+  number: ${{ build_number | int + 100 if mpi == "mpich" else build_number }}
 
   # add build string so packages can depend on
   # mpi or nompi variants explicitly:
   # `esmf * mpi_mpich_*` for mpich
   # `esmf * mpi_*` for any mpi
   # `esmf * nompi_*` for no mpi
+  # build_number here is the resolved build.number, so the offset is already applied
   string: ${{ mpi_prefix }}_h${{ hash }}_${{ build_number }}
+  variant:
+    # prefer 'mpich' over other mpi variants
+    down_prioritize_variant: ${{ 0 if mpi == "mpich" else 1 }}
 
   # There is a compiler error in the current Windows version of gcc, see
   # https://github.com/conda-forge/esmf-feedstock/pull/109#issuecomment-1795477835
@@ -69,7 +73,7 @@ requirements:
         - ${{ compiler("cxx") }}
         - ${{ compiler("fortran") }}
         - make
-        - pkg-config
+        - pkgconf
     # Win
     - if: win
       then:
@@ -91,22 +95,22 @@ requirements:
     - netcdf-fortran * ${{ mpi_prefix }}_*
     - libnetcdf
     - libnetcdf * ${{ mpi_prefix }}_*
-    - hdf5
-    - hdf5 * ${{ mpi_prefix }}_*
     - if: mpi != "nompi"
       then:
         - ${{ mpi }}
         - parallelio 2.6.9.*
-  run:
-    - netcdf-fortran * ${{ mpi_prefix }}_*
-    - libnetcdf * ${{ mpi_prefix }}_*
+    - hdf5
     - hdf5 * ${{ mpi_prefix }}_*
+  run:
     - if: mpi != "nompi"
       then:
         - ${{ mpi }}
     - if: mpi == "openmpi"
       then:
         - openssh
+    - hdf5 * ${{ mpi_prefix }}_*
+    - libnetcdf * ${{ mpi_prefix }}_*
+    - netcdf-fortran * ${{ mpi_prefix }}_*
 
 tests:
   - script:
