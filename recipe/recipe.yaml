@@ -69,7 +69,7 @@ requirements:
         - ${{ compiler("cxx") }}
         - ${{ compiler("fortran") }}
         - make
-        - pkg-config
+        - pkgconf
     # Win
     - if: win
       then:
@@ -91,22 +91,22 @@ requirements:
     - netcdf-fortran * ${{ mpi_prefix }}_*
     - libnetcdf
     - libnetcdf * ${{ mpi_prefix }}_*
-    - hdf5
-    - hdf5 * ${{ mpi_prefix }}_*
     - if: mpi != "nompi"
       then:
         - ${{ mpi }}
         - parallelio 2.6.9.*
-  run:
-    - netcdf-fortran * ${{ mpi_prefix }}_*
-    - libnetcdf * ${{ mpi_prefix }}_*
+    - hdf5
     - hdf5 * ${{ mpi_prefix }}_*
+  run:
     - if: mpi != "nompi"
       then:
         - ${{ mpi }}
     - if: mpi == "openmpi"
       then:
         - openssh
+    - hdf5 * ${{ mpi_prefix }}_*
+    - libnetcdf * ${{ mpi_prefix }}_*
+    - netcdf-fortran * ${{ mpi_prefix }}_*
 
 tests:
   - script:
