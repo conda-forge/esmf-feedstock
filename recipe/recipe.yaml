@@ -2,9 +2,8 @@ schema_version: 1
 
 context:
   version: "9.0.0"
-  build: 0
-  mpi: ${{ mpi or "nompi" }}
   build_number: 0
+  mpi: ${{ mpi or "nompi" }}
   mpi_prefix: ${{ "mpi_" + mpi if mpi != "nompi" else "nompi" }}
 
 package:
@@ -35,14 +34,19 @@ source:
         - 0011-remove-long-running-tests-osx-mpich.patch
 
 build:
-  number: ${{ build_number }}
+  # prioritize mpich via build number
+  number: ${{ build_number | int + 100 if mpi == "mpich" else build_number }}
 
   # add build string so packages can depend on
   # mpi or nompi variants explicitly:
   # `esmf * mpi_mpich_*` for mpich
   # `esmf * mpi_*` for any mpi
   # `esmf * nompi_*` for no mpi
+  # build_number here is the resolved build.number, so the offset is already applied
   string: ${{ mpi_prefix }}_h${{ hash }}_${{ build_number }}
+  variant:
+    # prefer 'mpich' over other mpi variants
+    down_prioritize_variant: ${{ 0 if mpi == "mpich" else 1 }}
 
   # There is a compiler error in the current Windows version of gcc, see
   # https://github.com/conda-forge/esmf-feedstock/pull/109#issuecomment-1795477835
